@@ -14,6 +14,12 @@
         'Data' => [
             ['label' => 'Data Deteksi', 'route' => 'detections.index', 'icon' => 'list', 'keep' => true],
             ['label' => 'Riwayat Unggahan', 'route' => 'detections.imports.index', 'icon' => 'upload'],
+            [
+                'label' => 'Sampah', 'route' => 'detections.trash', 'icon' => 'trash', 'can' => 'delete-detections',
+                // Jumlah isi sampah (badge) hanya dihitung untuk admin
+                'badge' => fn () => app(\App\Services\Detection\DetectionTrashService::class)->count(),
+                'badge_title' => ':count data di sampah',
+            ],
         ],
         'Administrasi' => [
             ['label' => 'Pengguna', 'route' => 'users.index', 'icon' => 'users', 'active' => 'users.*', 'can' => 'manage-users'],
@@ -80,6 +86,11 @@
                                ])>
                                 <x-icon :name="$item['icon']" @class(['text-emerald-300' => $active, 'text-emerald-300/60 group-hover:text-emerald-300' => ! $active]) />
                                 {{ $item['label'] }}
+                                @if (isset($item['badge']) && ($badge = ($item['badge'])()) > 0)
+                                    @php($badgeText = number_format($badge, 0, ',', '.'))
+                                    <span class="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-100"
+                                          @isset($item['badge_title']) title="{{ str_replace(':count', $badgeText, $item['badge_title']) }}" @endisset>{{ $badgeText }}</span>
+                                @endif
                             </a>
                         </li>
                     @endforeach

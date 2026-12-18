@@ -1,3 +1,5 @@
+import { initBulkSelect } from './bulk-select';
+
 /** Interaksi halaman: sidebar mobile, dialog, alert, dropzone, status loading form, konfirmasi. */
 export function initUi() {
     initSidebar();
@@ -6,13 +8,20 @@ export function initUi() {
     initDropzones();
     initLoadingForms();
     initConfirmations();
+    initBulkSelect();
 }
 
-/** Form dengan atribut data-confirm meminta konfirmasi sebelum dikirim (mis. hapus data). */
+/**
+ * Form dengan atribut data-confirm meminta konfirmasi sebelum dikirim (mis. hapus data).
+ * Tombol submit boleh membawa data-confirm sendiri (form dengan beberapa aksi) — itu yang dipakai.
+ */
 function initConfirmations() {
-    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    document.querySelectorAll('form').forEach((form) => {
+        if (!form.matches('[data-confirm]') && !form.querySelector('button[data-confirm], button[data-confirm-template]')) return;
+
         form.addEventListener('submit', (event) => {
-            if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+            const message = event.submitter?.dataset.confirm ?? form.dataset.confirm;
+            if (message && !window.confirm(message)) event.preventDefault();
         });
     });
 }
@@ -90,6 +99,9 @@ function initLoadingForms() {
             const button = form.querySelector('[type="submit"]');
             if (!button) return;
             button.disabled = true;
+            // Kursor "menunggu" hanya saat formulir diproses (tombol nonaktif biasa memakai not-allowed)
+            button.style.cursor = 'wait';
+            button.setAttribute('aria-busy', 'true');
             const label = button.querySelector('[data-label]');
             if (label) label.textContent = 'Memproses…';
         });

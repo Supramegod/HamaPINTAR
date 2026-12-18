@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ImportDetectionCsvRequest;
 use App\Models\DetectionImport;
 use App\Services\Detection\DetectionCsvImporter;
+use App\Services\Detection\DetectionDeletionService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,11 @@ class DetectionImportController extends Controller
     public function index(): View
     {
         return view('detections.imports', [
-            'imports' => DetectionImport::with('user')->latest()->paginate(20),
+            // detections_count = data aktif (sampah otomatis dikecualikan SoftDeletes), trashed_detections_count = di sampah
+            'imports' => DetectionImport::with('user')
+                ->withCount(['detections', 'detections as trashed_detections_count' => fn ($q) => $q->onlyTrashed()])
+                ->latest()
+                ->paginate(20),
         ]);
     }
 
@@ -36,7 +41,7 @@ class DetectionImportController extends Controller
                     'file_hash' => $request->fingerprint(),
                 ]);
 
-                $result = $importer->import($file->getRealPath());
+                $result = $importer->import($file->getRealPath(), $record->id);
 
                 $record->update([
                     'created_count' => $result->created,
@@ -64,5 +69,19 @@ class DetectionImportController extends Controller
         $import->delete();
 
         return back()->with('success', "Riwayat \"{$import->original_name}\" dihapus. Berkas tersebut kini dapat diunggah ulang.");
+    }
+
+    /** Hapus permanen deteksi yang disimpan oleh unggahan ini (termasuk yang di sampah) beserta entri riwayatnya. */
+    public function destroyData(DetectionImport $import, DetectionDeletionService $deletion): RedirectResponse
+    {
+        Gate::authorize('delete-detections');
+
+        $deleted = $deletion->deleteByImport($import);
+
+        return back()->with('success', sprintf(
+            '%s data deteksi dari "%s" dihapus permanen beserta riwayatnya. Berkas tersebut kini dapat diunggah ulang.',
+            number_format($deleted, 0, ',', '.'),
+            $import->original_name,
+        ));
     }
 }

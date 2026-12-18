@@ -44,14 +44,30 @@
                             <td class="whitespace-nowrap px-5 py-3 text-right tabular-nums {{ $import->invalid_count ? 'text-rose-700' : 'text-slate-400' }}">{{ number_format($import->invalid_count, 0, ',', '.') }}</td>
                             @can('delete-detections')
                                 <td class="whitespace-nowrap px-5 py-3 text-right">
-                                    <form method="POST" action="{{ route('detections.imports.destroy', $import) }}"
-                                          data-confirm="Hapus riwayat &quot;{{ $import->original_name }}&quot;? Data deteksinya TIDAK ikut terhapus, dan berkas yang sama dapat diunggah ulang.">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded-md p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" aria-label="Hapus riwayat {{ $import->original_name }}">
-                                            <x-icon name="trash" class="size-4" />
-                                        </button>
-                                    </form>
+                                    <div class="flex items-center justify-end gap-2">
+                                        @php($linked = $import->detections_count + $import->trashed_detections_count)
+                                        @if ($linked > 0)
+                                            <form method="POST" action="{{ route('detections.imports.destroy-data', $import) }}"
+                                                  data-confirm="Hapus permanen {{ number_format($linked, 0, ',', '.') }} data deteksi dari &quot;{{ $import->original_name }}&quot;{{ $import->trashed_detections_count ? ' (termasuk '.number_format($import->trashed_detections_count, 0, ',', '.').' di sampah)' : '' }} beserta riwayatnya? Data yang dilewati sebagai duplikat (milik unggahan lain) tidak ikut terhapus. Tindakan ini tidak dapat dibatalkan.">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded-md px-2 py-1 text-xs font-medium text-rose-600 ring-1 ring-rose-200 transition hover:bg-rose-50 hover:text-rose-700"
+                                                        aria-label="Hapus riwayat {{ $import->original_name }} beserta {{ $linked }} data deteksinya">
+                                                    Hapus beserta data
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-xs text-slate-400" title="Unggahan sebelum fitur ini, semua barisnya duplikat, atau datanya sudah dihapus.">Tidak ada data tertaut</span>
+                                        @endif
+                                        <form method="POST" action="{{ route('detections.imports.destroy', $import) }}"
+                                              data-confirm="Hapus riwayat &quot;{{ $import->original_name }}&quot;? Data deteksinya TIDAK ikut terhapus, dan berkas yang sama dapat diunggah ulang.">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="rounded-md p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" aria-label="Hapus riwayat {{ $import->original_name }}" title="Hapus riwayat saja">
+                                                <x-icon name="trash" class="size-4" />
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             @endcan
                         </tr>

@@ -4,16 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PeriodFilterRequest;
 use App\Models\DetectionLog;
+use App\Services\Detection\DetectionDeletionService;
 use App\Services\Detection\DetectionReportService;
+use App\Services\Detection\DetectionTrashService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DetectionController extends Controller
 {
-    public function index(PeriodFilterRequest $request, DetectionReportService $report): View
+    public function index(PeriodFilterRequest $request, DetectionReportService $report, DetectionTrashService $trash): View
     {
+        $isAdmin = Gate::allows('delete-detections');
         $start = $request->startDate();
         $end = $request->endDate();
 
@@ -22,6 +26,9 @@ class DetectionController extends Controller
             'endDate' => $end,
             'node' => $request->node(),
             'logs' => $report->query($start, $end, $request->node())->paginate(25)->withQueryString(),
+            // Hanya untuk admin: dialog "Kosongkan semua data" dan tautan ke sampah
+            'totalAll' => $isAdmin ? $report->totalCount() : null,
+            'trashCount' => $isAdmin ? $trash->count() : null,
         ]);
     }
 
@@ -48,12 +55,16 @@ class DetectionController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function destroy(DetectionLog $detection): RedirectResponse
+    /** Pindahkan satu deteksi ke sampah (semua pengguna aktif). */
+    public function destroy(Request $request, DetectionLog $detection, DetectionDeletionService $deletion): RedirectResponse
     {
-        Gate::authorize('delete-detections');
+        Gate::authorize('trash-detections');
 
-        $detection->delete();
+        $label = "data deteksi {$detection->node_name} pada {$detection->detected_at->translatedFormat('d M Y H:i')}";
 
-        return back()->with('success', "Data deteksi {$detection->node_name} pada {$detection->detected_at->translatedFormat('d M Y H:i')} dihapus.");
+        // 0 baris = sudah dipindahkan pengguna lain di antara pemuatan halaman dan aksi ini
+        return $deletion->trashOne($detection, $request->user()) > 0
+            ? back()->with('success', ucfirst($label).' dipindahkan ke sampah.')
+            : back()->with('warning', ucfirst($label).' sudah berada di sampah.');
     }
 }

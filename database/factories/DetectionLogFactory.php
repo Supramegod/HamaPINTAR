@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\DetectionLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,5 +22,14 @@ class DetectionLogFactory extends Factory
             'latitude' => fake()->randomFloat(8, -7.2530, -7.2510),
             'longitude' => fake()->randomFloat(8, 112.7934, 112.7954),
         ];
+    }
+
+    /** Deteksi yang sudah dipindahkan ke sampah (opsional oleh pengguna tertentu). */
+    public function trashedBy(?User $by = null): static
+    {
+        return $this->state(fn () => [
+            'deleted_at' => now()->subHour(),
+            'deleted_by' => $by?->id,
+        ]);
     }
 }

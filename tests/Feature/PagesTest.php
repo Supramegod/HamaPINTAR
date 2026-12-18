@@ -41,6 +41,36 @@ class PagesTest extends TestCase
             ->assertSee(route('users.index'));
     }
 
+    public function test_menu_sampah_hanya_tampil_untuk_admin_dengan_jumlah(): void
+    {
+        DetectionLog::factory()->count(3)->trashedBy()->create();
+
+        $this->get(route('dashboard'))->assertDontSee(route('detections.trash'));
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('dashboard'))
+            ->assertSee(route('detections.trash'))
+            ->assertSee('3 data di sampah');
+    }
+
+    public function test_menu_sampah_aktif_di_halaman_sampah(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $html = $this->get(route('detections.trash'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('detections.trash'), '#').'"\s+aria-current="page"#', $html);
+    }
+
+    public function test_menu_riwayat_unggahan_aktif_di_halaman_riwayat(): void
+    {
+        $html = $this->get(route('detections.imports.index'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('detections.imports.index'), '#').'"\s+aria-current="page"#', $html);
+    }
+
     public function test_periode_filter_terbawa_di_link_sidebar(): void
     {
         $this->get(route('map', ['start_date' => '2026-11-01', 'end_date' => '2026-11-20']))

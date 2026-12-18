@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int $invalid_count
  * @property Carbon $created_at
  * @property-read User|null $user
+ * @property-read int|null $detections_count
+ * @property-read int|null $trashed_detections_count
  */
 class DetectionImport extends Model
 {
@@ -32,6 +35,12 @@ class DetectionImport extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Deteksi yang baris barunya disimpan oleh unggahan ini (duplikat tetap milik unggahan pertama). */
+    public function detections(): HasMany
+    {
+        return $this->hasMany(DetectionLog::class);
     }
 
     /** Nama pengunggah, aman jika akunnya sudah dihapus. */
