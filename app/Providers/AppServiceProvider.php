@@ -20,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Hak akses berbasis peran
         Gate::define('manage-users', fn (User $user) => $user->isAdmin());
+        // Semua pengguna aktif boleh memindahkan deteksi ke sampah; sampah, pulihkan & hapus permanen khusus admin
+        Gate::define('trash-detections', fn (User $user) => $user->is_active);
         Gate::define('delete-detections', fn (User $user) => $user->isAdmin());
 
         // Admin tidak boleh menghapus / menonaktifkan / menurunkan peran dirinya sendiri

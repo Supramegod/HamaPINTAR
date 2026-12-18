@@ -28,6 +28,12 @@ final class DetectionReportService
             ->orderByDesc('detected_at');
     }
 
+    /** Jumlah seluruh deteksi aktif (di luar sampah) tanpa filter. */
+    public function totalCount(): int
+    {
+        return DetectionLog::query()->count();
+    }
+
     /** @return Collection<int, DetectionLog> */
     public function logs(CarbonImmutable $start, CarbonImmutable $end): Collection
     {
